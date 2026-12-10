@@ -244,6 +244,9 @@
       .batch-pill--error { background: var(--error-badge-bg); color: var(--error-badge-ink); border-color: var(--error-badge-bg); }
       .batch-row[aria-current="true"] .batch-pill { background: rgba(255,255,255,.18); color: inherit; border-color: transparent; }
       #batch-status { margin-top: 8px; }
+      .copyright-footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 0.78rem; line-height: 1.55; color: var(--muted); }
+      .copyright-footer p { margin: 0 0 6px; }
+      .copyright-footer p:last-child { margin-bottom: 0; }
       .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
       [hidden] { display: none !important; }
     </style>
@@ -428,6 +431,12 @@
         <button type="button" class="hintlink" aria-expanded="false" aria-controls="hint-dialect"><span class="hintq" aria-hidden="true">?</span>dialect note</button>
         <div class="hintpop" id="hint-dialect" hidden>Dialect note: these dialects are not yet certified. Conversion between AMOS, ENM BULK and ENM CLI follows the same transformation rules in every direction, pending the author's field verification. AMOS creates with attributes render as a crn block — the MO path on its own line, one attribute per line underneath, then end — and a create with no attributes left renders as a plain cr line; every other generated command is one straight line, and identical set lines are de-duplicated.</div>
       </div>
+
+      <footer class="copyright-footer">
+        <p>© 2026 Adeniran Adekoya. All rights reserved.</p>
+        <p>This tool is the intellectual property of Adeniran Adekoya. No part of it — its design, code, text, graphics or output — may be copied, reproduced, redistributed, resold, reverse-engineered, or used to create derivative works without prior written permission from the author. Unauthorised use violates applicable copyright law and will be pursued.</p>
+        <p>Contact: adekoyaxadeniran@gmail.com</p>
+      </footer>
     </main>
 
     <script>
