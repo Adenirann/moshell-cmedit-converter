@@ -151,6 +151,48 @@
       .summary { font-weight: 600; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65); }
       .summary .dim { color: var(--muted); font-weight: 400; }
 
+      /* ---------- free trial / licence ---------- */
+      .trial-bar { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 10px; font-size: 0.92rem; font-weight: 600; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65); }
+      .trial-bar[hidden] { display: none; }
+      .licence-toggle {
+        font: inherit; font-size: 0.88rem; cursor: pointer;
+        background: none; border: none; border-radius: 0; padding: 4px 2px; min-height: 0;
+        color: var(--accent); text-decoration: underline; text-underline-offset: 3px;
+      }
+      .licence-toggle:hover { color: var(--accent-strong); }
+      .licence-panel {
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px 14px; margin-bottom: 14px;
+        display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
+        backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
+      }
+      .licence-panel[hidden] { display: none; }
+      .licence-panel label, .trial-lock label { font-weight: 600; font-size: 0.88rem; }
+      .licence-panel input, .trial-lock input {
+        font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.88rem;
+        padding: 9px 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px;
+        background: var(--panel-2); color: var(--ink);
+      }
+      .licence-panel input.lic-email, .trial-lock input.lic-email { flex: 1 1 180px; max-width: 300px; }
+      .licence-panel input.lic-key, .trial-lock input.lic-key { flex: 2 1 240px; max-width: 460px; }
+      .licence-msg { font-size: 0.88rem; flex-basis: 100%; }
+      .licence-msg.err { color: var(--error-ink); font-weight: 700; }
+      .licensed-bar { margin: 0 0 10px; font-size: 0.92rem; font-weight: 600; color: var(--accent-strong); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65); }
+      .licensed-bar[hidden] { display: none; }
+      .trial-lock {
+        background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: var(--radius);
+        padding: 12px 14px; margin-bottom: 16px;
+        display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
+      }
+      .trial-lock[hidden] { display: none; }
+      .trial-lock .licence-row { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; border-top: 1px solid var(--warn-line); padding-top: 10px; margin-top: 2px; }
+      .trial-lock .buy-link {
+        font: inherit; font-size: 0.93rem; font-weight: 700; cursor: pointer;
+        border-radius: 8px; border: 1px solid var(--accent);
+        background: var(--accent); color: var(--accent-ink);
+        padding: 10px 16px; min-height: 44px; text-decoration: none; display: inline-flex; align-items: center;
+      }
+
       .twocol { display: grid; grid-template-columns: 1fr; gap: 16px; }
       @media (min-width: 860px) { .twocol { grid-template-columns: 1fr 1fr; } }
       .warnpanel { background: var(--warn-bg); border-color: var(--warn-line); }
@@ -281,6 +323,31 @@
           <button type="button" id="btn-clear">Clear</button>
         </div>
       </section>
+
+      <p class="trial-bar" id="trialBar"><span class="trial-note" id="trialNote">Free trial: 5 of 5 conversions left.</span><button type="button" class="licence-toggle" id="licenceToggle" aria-expanded="false" aria-controls="licencePanel">Have a licence key?</button><button type="button" class="hintlink" aria-expanded="false" aria-controls="hint-licence"><span class="hintq" aria-hidden="true">?</span>hint</button></p>
+      <div class="hintpop" id="hint-licence" hidden>Your key is emailed after purchase. Enter the email it was sent to and the key to unlock unlimited conversions.</div>
+      <div class="licence-panel" id="licencePanel" hidden>
+        <label for="licenceEmail">Email</label>
+        <input class="lic-email" id="licenceEmail" type="email" placeholder="Email the key was sent to" autocomplete="email" spellcheck="false" />
+        <label for="licenceInput">Licence key</label>
+        <input class="lic-key" id="licenceInput" type="text" placeholder="Paste your licence key" autocomplete="off" spellcheck="false" />
+        <button type="button" id="licenceUnlockBtn">Unlock</button>
+        <span class="licence-msg" id="licenceMsg" role="alert"></span>
+      </div>
+      <p class="licensed-bar" id="licensedBar" hidden></p>
+      <div class="trial-lock" id="trialLock" hidden>
+        <strong>Free trial ended.</strong>
+        <span>All 5 free conversions are used.</span>
+        <a class="buy-link" id="buyBtn" href="" target="_blank" rel="noopener" hidden>Buy</a>
+        <div class="licence-row">
+          <label for="licenceEmailLock">Email</label>
+          <input class="lic-email" id="licenceEmailLock" type="email" placeholder="Email the key was sent to" autocomplete="email" spellcheck="false" />
+          <label for="licenceInputLock">Licence key</label>
+          <input class="lic-key" id="licenceInputLock" type="text" placeholder="Paste your licence key" autocomplete="off" spellcheck="false" />
+          <button type="button" id="licenceUnlockLockBtn">Unlock</button>
+          <span class="licence-msg" id="licenceMsgLock" role="alert"></span>
+        </div>
+      </div>
 
       <div class="convertrow">
         <button type="button" class="primary" id="btn-convert">Convert</button>
@@ -2876,6 +2943,7 @@
     }
 
     function convert() {
+      if (trialLocked()) { trialBlockNotice(); return; }
       var text = $('input').value;
       var opts = { node: $('node').value.trim() || '$nodename', force: $('force').checked, inputFormat: inputFormat(), outputFormat: outputFormat() };
       if (!text.trim()) {
@@ -2917,6 +2985,7 @@
       $('btn-copy').disabled = res.outLines.length === 0;
       $('btn-download-manual').disabled = res.manual.length === 0;
       $('copy-note').textContent = '';
+      if (res.outLines.length > 0) trialCountConversion();
     }
 
     function renderFlagItem(w, kind) {
@@ -3272,6 +3341,7 @@
     }
     function convertBatch(){
       if (!batchRaw.length){ batchSetStatus('No batch loaded yet. Upload a ZIP, folder, or files first.'); return; }
+      if (trialLocked()) { trialBlockNotice(); return; }
       batchResults = batchRaw.map(function(f){
         var c = convertOneBatchText(f.text);
         return { path:f.path, text:f.text, res:c.res, outText:c.res.outLines.join('\n'), converted:c.res.converted, flagged:c.res.flagged, manualCount:c.res.manual.length, effective:c.effective, fallback:c.fallback };
@@ -3286,6 +3356,7 @@
       $('btn-batch-convert').disabled = batchResults.length === 0 && batchRaw.length===0;
       renderBatchList();
       if (batchResults.length) selectBatchFile(0);
+      if (batchResults.length) trialCountConversion();
     }
     function startBatch(rawAccepted){
       batchRaw = rawAccepted;
@@ -3390,6 +3461,335 @@
     }
     $('folder-file').addEventListener('change', function(){ var fl = $('folder-file').files; var copy = Array.prototype.slice.call(fl||[]); $('folder-file').value=''; if (copy.length) handleFileList(copy, true); });
     $('multi-file').addEventListener('change', function(){ var fl = $('multi-file').files; var copy = Array.prototype.slice.call(fl||[]); $('multi-file').value=''; if (copy.length) handleFileList(copy, false); });
+
+
+    /* ---------- Free trial / licence ----------
+       The first TRIAL_LIMIT conversions are free. One conversion is
+       one Convert action that produces output, or one Batch run
+       (never per file). The count persists in this browser's
+       localStorage and is never reset by loading a sample or a file.
+       When it runs out, Convert and Batch stop and the licence panel
+       offers email + key entry. Everything else keeps working —
+       editing, samples, and copying / downloading output already
+       produced.
+       PURCHASE_URL is the single place the Buy link points to. It is
+       EMPTY until a listing goes live, and the Buy link stays hidden
+       while it is empty (no dead link ships). PRICE is the price
+       shown on the Buy link.
+       LICENCE: each buyer gets a PERSONAL licence key, emailed to
+       them after purchase. A key is an Ed25519-signed payload (see
+       the marked block below): the page verifies the signature with
+       the seller's PUBLIC key only — no secret ships in the page, so
+       a key cannot be forged from anything here. A valid key stores
+       the unlocked state (and the buyer's email) in localStorage and
+       lifts the trial limit permanently. */
+    var PURCHASE_URL = "https://payhip.com/b/B75dC";
+    var PRICE = "";
+    /* ============================================================
+       LICENCE KEYS — PER-USER SIGNED KEYS (Ed25519)
+       ------------------------------------------------------------
+       Every buyer receives a PERSONAL licence key, emailed to them
+       after purchase. A key is:
+
+         base64url(payload) + "." + base64url(signature)
+
+       where payload is the exact JSON bytes
+         {"e": "<buyer email, lowercase>", "p": "moshell-cmedit-converter", "v": 1}
+       and the signature is Ed25519 over those payload bytes, made
+       with the seller's PRIVATE key (never published). Only the
+       PUBLIC key is embedded below, so this page can verify a key
+       is genuine but nobody — including anyone reading this
+       source — can forge one.
+
+       There is no shared key and nothing to rotate: a buyer's key
+       never expires. To revoke a buyer (leaked key, refund), add
+       their email to BLOCKED_KEYS below and republish.
+       ============================================================ */
+    /* Ed25519 PUBLIC key for this product — the "x" field of
+       ~/workspace/converter-licensing/public.jwk.json (JWK OKP /
+       Ed25519). Public by design: it only lets this page VERIFY
+       buyer keys; the matching private key never leaves the
+       seller's machine. */
+    var LICENCE_PUBLIC_KEY = "Wpnwc9GyySMW7bhkc8wCrrrcLFM4WwCDGJDHWm6ucJg";
+    /* REVOCATION HOOK — blocked buyer emails (lowercase). Empty by
+       default: nobody is blocked. */
+    var BLOCKED_KEYS = [
+    ];
+function b64urlDecode(s){
+  if (typeof s !== "string" || !/^[A-Za-z0-9_-]+$/.test(s)) return null;
+  var b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  var bin;
+  try { bin = atob(b64); } catch(e){ return null; }
+  var out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function utf8Decode(bytes){
+  var s = "";
+  for (var i = 0; i < bytes.length; i++){
+    var b = bytes[i];
+    if (b < 0x80){ s += String.fromCharCode(b); }
+    else if (b < 0xE0){ s += String.fromCharCode(((b & 0x1F) << 6) | (bytes[++i] & 0x3F)); }
+    else if (b < 0xF0){ s += String.fromCharCode(((b & 0x0F) << 12) | ((bytes[++i] & 0x3F) << 6) | (bytes[++i] & 0x3F)); }
+    else { var cp = ((b & 0x07) << 18) | ((bytes[++i] & 0x3F) << 12) | ((bytes[++i] & 0x3F) << 6) | (bytes[++i] & 0x3F); cp -= 0x10000; s += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF)); }
+  }
+  return s;
+}
+/* SHA-512 in pure JS over BigInt words — needed for the Ed25519
+   challenge hash; small and dependency-free. */
+var SHA512_H0 = [0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n];
+var SHA512_K = [0x428a2f98d728ae22n,0x7137449123ef65cdn,0xb5c0fbcfec4d3b2fn,0xe9b5dba58189dbbcn,0x3956c25bf348b538n,0x59f111f1b605d019n,0x923f82a4af194f9bn,0xab1c5ed5da6d8118n,0xd807aa98a3030242n,0x12835b0145706fben,0x243185be4ee4b28cn,0x550c7dc3d5ffb4e2n,0x72be5d74f27b896fn,0x80deb1fe3b1696b1n,0x9bdc06a725c71235n,0xc19bf174cf692694n,0xe49b69c19ef14ad2n,0xefbe4786384f25e3n,0x0fc19dc68b8cd5b5n,0x240ca1cc77ac9c65n,0x2de92c6f592b0275n,0x4a7484aa6ea6e483n,0x5cb0a9dcbd41fbd4n,0x76f988da831153b5n,0x983e5152ee66dfabn,0xa831c66d2db43210n,0xb00327c898fb213fn,0xbf597fc7beef0ee4n,0xc6e00bf33da88fc2n,0xd5a79147930aa725n,0x06ca6351e003826fn,0x142929670a0e6e70n,0x27b70a8546d22ffcn,0x2e1b21385c26c926n,0x4d2c6dfc5ac42aedn,0x53380d139d95b3dfn,0x650a73548baf63den,0x766a0abb3c77b2a8n,0x81c2c92e47edaee6n,0x92722c851482353bn,0xa2bfe8a14cf10364n,0xa81a664bbc423001n,0xc24b8b70d0f89791n,0xc76c51a30654be30n,0xd192e819d6ef5218n,0xd69906245565a910n,0xf40e35855771202an,0x106aa07032bbd1b8n,0x19a4c116b8d2d0c8n,0x1e376c085141ab53n,0x2748774cdf8eeb99n,0x34b0bcb5e19b48a8n,0x391c0cb3c5c95a63n,0x4ed8aa4ae3418acbn,0x5b9cca4f7763e373n,0x682e6ff3d6b2b8a3n,0x748f82ee5defb2fcn,0x78a5636f43172f60n,0x84c87814a1f0ab72n,0x8cc702081a6439ecn,0x90befffa23631e28n,0xa4506cebde82bde9n,0xbef9a3f7b2c67915n,0xc67178f2e372532bn,0xca273eceea26619cn,0xd186b8c721c0c207n,0xeada7dd6cde0eb1en,0xf57d4f7fee6ed178n,0x06f067aa72176fban,0x0a637dc5a2c898a6n,0x113f9804bef90daen,0x1b710b35131c471bn,0x28db77f523047d84n,0x32caab7b40c72493n,0x3c9ebe0a15c9bebcn,0x431d67c49c100d4cn,0x4cc5d4becb3e42b6n,0x597f299cfc657e2an,0x5fcb6fab3ad6faecn,0x6c44198c4a475817n];
+var M64 = (1n << 64n) - 1n;
+function rotr64(x, n){ return ((x >> n) | (x << (64n - n))) & M64; }
+function sha512(bytes){
+  var H = SHA512_H0.slice();
+  var len = bytes.length;
+  var total = Math.ceil((len + 17) / 128) * 128;
+  var msg = new Uint8Array(total);
+  msg.set(bytes);
+  msg[len] = 0x80;
+  var bitLen = BigInt(len) * 8n;
+  for (var i = 0; i < 8; i++){ msg[total - 1 - i] = Number(bitLen & 0xffn); bitLen >>= 8n; }
+  var W = new Array(80);
+  for (var off = 0; off < total; off += 128){
+    var t, j;
+    for (t = 0; t < 16; t++){
+      var v = 0n;
+      for (j = 0; j < 8; j++) v = (v << 8n) | BigInt(msg[off + t * 8 + j]);
+      W[t] = v;
+    }
+    for (t = 16; t < 80; t++){
+      var w15 = W[t - 15], w2 = W[t - 2];
+      var s0 = rotr64(w15, 1n) ^ rotr64(w15, 8n) ^ (w15 >> 7n);
+      var s1 = rotr64(w2, 19n) ^ rotr64(w2, 61n) ^ (w2 >> 6n);
+      W[t] = (W[t - 16] + s0 + W[t - 7] + s1) & M64;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (t = 0; t < 80; t++){
+      var S1 = rotr64(e, 14n) ^ rotr64(e, 18n) ^ rotr64(e, 41n);
+      var ch = (e & f) ^ ((~e & M64) & g);
+      var t1 = (h + S1 + ch + SHA512_K[t] + W[t]) & M64;
+      var S0 = rotr64(a, 28n) ^ rotr64(a, 34n) ^ rotr64(a, 39n);
+      var maj = (a & b) ^ (a & c) ^ (b & c);
+      var t2 = (S0 + maj) & M64;
+      h = g; g = f; f = e; e = (d + t1) & M64; d = c; c = b; b = a; a = (t1 + t2) & M64;
+    }
+    H[0] = (H[0] + a) & M64; H[1] = (H[1] + b) & M64; H[2] = (H[2] + c) & M64; H[3] = (H[3] + d) & M64;
+    H[4] = (H[4] + e) & M64; H[5] = (H[5] + f) & M64; H[6] = (H[6] + g) & M64; H[7] = (H[7] + h) & M64;
+  }
+  var out = new Uint8Array(64);
+  for (var i2 = 0; i2 < 8; i2++){
+    var hv = H[i2];
+    for (var j2 = 7; j2 >= 0; j2--){ out[i2 * 8 + j2] = Number(hv & 0xffn); hv >>= 8n; }
+  }
+  return out;
+}
+/* Ed25519 signature verification in pure JS (BigInt field math,
+   affine coordinates). Verifies ONE signature per unlock attempt,
+   so clarity beats speed; still completes in well under a second.
+   Only the PUBLIC key ships in the page — the matching private key
+   never leaves the seller, so nobody can forge a licence key from
+   anything on this page. */
+var ED_P = (1n << 255n) - 19n;
+var ED_L = (1n << 252n) + 27742317777372353535851937790883648493n;
+function edMod(x){ var r = x % ED_P; return r < 0n ? r + ED_P : r; }
+function edPow(x, e){ var r = 1n; x = edMod(x); while (e > 0n){ if (e & 1n) r = edMod(r * x); x = edMod(x * x); e >>= 1n; } return r; }
+function edInv(x){ return edPow(x, ED_P - 2n); }
+var ED_D = edMod(-121665n * edInv(121666n));
+var ED_I = edPow(2n, (ED_P - 1n) >> 2n);
+var ED_BY = edMod(4n * edInv(5n));
+function edRecoverX(y, sign){
+  var yy = edMod(y * y);
+  var xx = edMod((yy - 1n) * edInv(edMod(ED_D * yy + 1n)));
+  var x = edPow(xx, (ED_P + 3n) >> 3n);
+  if (edMod(x * x) !== xx) x = edMod(x * ED_I);
+  if (edMod(x * x) !== xx) return null;
+  if (Number(x & 1n) !== sign) x = ED_P - x;
+  return x;
+}
+function edDecodePoint(bytes){
+  if (!bytes || bytes.length !== 32) return null;
+  var y = 0n;
+  for (var i = 31; i >= 0; i--) y = (y << 8n) | BigInt(bytes[i]);
+  var sign = Number(y >> 255n);
+  y &= (1n << 255n) - 1n;
+  if (y >= ED_P) return null;
+  var x = edRecoverX(y, sign);
+  if (x === null) return null;
+  return [x, y];
+}
+var ED_B = (function(){ var x = edRecoverX(ED_BY, 0); return [x, ED_BY]; })();
+function edAdd(P, Q){
+  var x1 = P[0], y1 = P[1], x2 = Q[0], y2 = Q[1];
+  var t = edMod(ED_D * x1 * x2 * y1 * y2);
+  var den1 = edInv(edMod(1n + t)), den2 = edInv(edMod(1n - t));
+  return [edMod((x1 * y2 + x2 * y1) * den1), edMod((y1 * y2 + x1 * x2) * den2)];
+}
+function edMul(P, e){
+  var Q = [0n, 1n], R = P;
+  while (e > 0n){ if (e & 1n) Q = edAdd(Q, R); R = edAdd(R, R); e >>= 1n; }
+  return Q;
+}
+function ed25519Verify(sig, msgBytes, pubBytes){
+  try {
+    if (!sig || sig.length !== 64 || !pubBytes || pubBytes.length !== 32) return false;
+    var A = edDecodePoint(pubBytes);
+    if (!A) return false;
+    var Rbytes = sig.subarray(0, 32);
+    var R = edDecodePoint(Rbytes);
+    if (!R) return false;
+    var S = 0n;
+    for (var i = 63; i >= 32; i--) S = (S << 8n) | BigInt(sig[i]);
+    if (S >= ED_L) return false;
+    var data = new Uint8Array(64 + msgBytes.length);
+    data.set(Rbytes, 0); data.set(pubBytes, 32); data.set(msgBytes, 64);
+    var hash = sha512(data);
+    var k = 0n;
+    for (var j = 63; j >= 0; j--) k = (k << 8n) | BigInt(hash[j]);
+    k %= ED_L;
+    var left = edMul(ED_B, S);
+    var right = edAdd(R, edMul(A, k));
+    return left[0] === right[0] && left[1] === right[1];
+  } catch(e){ return false; }
+}
+/* Validate an entered licence key. Returns the buyer's email when
+   the key is genuine, "" otherwise. A genuine key is
+   base64url(payload) + "." + base64url(signature), where payload
+   is the exact JSON bytes {"e":email,"p":"moshell-cmedit-converter","v":1}
+   and the signature is Ed25519 over those bytes, made with the
+   seller's private key. */
+function licenceKeyEmail(keyStr){
+  try {
+    if (typeof keyStr !== "string") return "";
+    var parts = keyStr.trim().split(".");
+    if (parts.length !== 2) return "";
+    var payload = b64urlDecode(parts[0]);
+    var sig = b64urlDecode(parts[1]);
+    if (!payload || !sig) return "";
+    var obj = JSON.parse(utf8Decode(payload));
+    if (!obj || obj.p !== "moshell-cmedit-converter" || obj.v !== 1 || typeof obj.e !== "string" || !obj.e) return "";
+    var email = obj.e.toLowerCase();
+    if (BLOCKED_KEYS.indexOf(email) !== -1) return "";
+    var pub = b64urlDecode(LICENCE_PUBLIC_KEY);
+    if (!pub) return "";
+    return ed25519Verify(sig, payload, pub) ? email : "";
+  } catch(e){ return ""; }
+}
+    var LICENCE_STORAGE_KEY = "moshellConverterLicensed";
+    var LICENCE_EMAIL_KEY = "moshellConverterLicensedEmail";
+    var TRIAL_LIMIT = 5;
+    var TRIAL_KEY = "moshellConverterTrialUsed";
+    function isLicensed(){
+      try { return localStorage.getItem(LICENCE_STORAGE_KEY) === "1"; } catch(e){ return false; }
+    }
+    function licensedEmail(){
+      try { return localStorage.getItem(LICENCE_EMAIL_KEY) || ""; } catch(e){ return ""; }
+    }
+    function setLicensed(email){
+      try {
+        localStorage.setItem(LICENCE_STORAGE_KEY, "1");
+        if (email) localStorage.setItem(LICENCE_EMAIL_KEY, email);
+      } catch(e){}
+    }
+    function trialUsed(){
+      var n = 0;
+      try { n = parseInt(localStorage.getItem(TRIAL_KEY) || "0", 10); } catch(e){}
+      return isNaN(n) || n < 0 ? 0 : n;
+    }
+    function trialLeft(){ return Math.max(0, TRIAL_LIMIT - trialUsed()); }
+    function trialLocked(){ return !isLicensed() && trialLeft() <= 0; }
+    function trialCountConversion(){
+      if (isLicensed()){ updateTrialUI(); return; }
+      try { localStorage.setItem(TRIAL_KEY, String(trialUsed() + 1)); } catch(e){}
+      updateTrialUI();
+    }
+    function updateTrialUI(){
+      var licensed = isLicensed();
+      var left = trialLeft(), locked = trialLocked();
+      document.body.classList.toggle("licensed", licensed);
+      var note = $('trialNote');
+      if (note) note.textContent = locked ? "Free trial ended — 0 of " + TRIAL_LIMIT + " conversions left."
+                                          : "Free trial: " + left + " of " + TRIAL_LIMIT + " conversions left.";
+      var bar = $('trialBar');
+      if (bar) bar.hidden = licensed;
+      var licBar = $('licensedBar');
+      if (licBar){
+        licBar.hidden = !licensed;
+        if (licensed){
+          var em = licensedEmail();
+          licBar.textContent = em ? "Licensed to " + em + " — unlimited conversions."
+                                  : "Licensed — unlimited conversions.";
+        }
+      }
+      var panel = $('licencePanel');
+      if (panel && licensed) panel.hidden = true;
+      var lock = $('trialLock');
+      if (lock) lock.hidden = !locked;
+      var buy = $('buyBtn');
+      if (buy){
+        if (PURCHASE_URL){ buy.hidden = false; buy.href = PURCHASE_URL; buy.textContent = "Buy — " + PRICE; }
+        else buy.hidden = true;
+      }
+      var bc = $('btn-convert');
+      if (bc) bc.disabled = locked;
+      var bb = $('btn-batch-convert');
+      if (bb) bb.disabled = locked || (batchResults.length === 0 && batchRaw.length === 0);
+    }
+    /* Licence unlock: the entered key must be a genuine signed key
+       for this product (see licenceKeyEmail) and the entered email
+       must be the email inside that key. On success the unlocked
+       state and the buyer's email are stored and the limit lifts
+       for good; on any failure a plain note shows and nothing
+       changes. Keys are case-sensitive — the value is only trimmed,
+       never re-cased. */
+    function tryUnlock(emailInput, keyInput, msg){
+      if (!emailInput || !keyInput) return false;
+      var entered = String(emailInput.value || "").trim().toLowerCase();
+      var keyEmail = licenceKeyEmail(String(keyInput.value || ""));
+      if (keyEmail && entered && entered === keyEmail){
+        setLicensed(keyEmail);
+        [emailInput, keyInput, $('licenceEmail'), $('licenceInput'), $('licenceEmailLock'), $('licenceInputLock')].forEach(function(el){ if (el) el.value = ""; });
+        [$('licenceMsg'), $('licenceMsgLock')].forEach(function(m){ if (m){ m.textContent = ""; m.className = "licence-msg"; } });
+        updateTrialUI();
+        $('summary').textContent = "Licence accepted — unlimited conversions.";
+        return true;
+      }
+      if (msg){
+        msg.textContent = !keyEmail ? "Licence key not recognised — check the key in your licence email and try again."
+                        : (!entered ? "Enter the email the key was sent to."
+                        : "That email does not match this key — use the email the key was sent to.");
+        msg.className = "licence-msg err";
+      }
+      return false;
+    }
+    (function wireLicenceUI(){
+      var toggle = $('licenceToggle');
+      var panel = $('licencePanel');
+      if (toggle && panel){
+        toggle.addEventListener("click", function(){
+          var open = panel.hidden;
+          panel.hidden = !open;
+          toggle.setAttribute("aria-expanded", open ? "true" : "false");
+          if (open){ var inp = $('licenceEmail'); if (inp) inp.focus(); }
+        });
+      }
+      var btn = $('licenceUnlockBtn'), em = $('licenceEmail'), inp = $('licenceInput'), msg = $('licenceMsg');
+      if (btn && inp) btn.addEventListener("click", function(){ tryUnlock(em, inp, msg); });
+      if (inp) inp.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); tryUnlock(em, inp, msg); } });
+      if (em) em.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); tryUnlock(em, inp, msg); } });
+      var btnL = $('licenceUnlockLockBtn'), emL = $('licenceEmailLock'), inpL = $('licenceInputLock'), msgL = $('licenceMsgLock');
+      if (btnL && inpL) btnL.addEventListener("click", function(){ tryUnlock(emL, inpL, msgL); });
+      if (inpL) inpL.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); tryUnlock(emL, inpL, msgL); } });
+      if (emL) emL.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); tryUnlock(emL, inpL, msgL); } });
+    })();
+    function trialBlockNotice(){
+      updateTrialUI();
+      var lock = $('trialLock');
+      if (lock) lock.scrollIntoView({ behavior: "smooth", block: "center" });
+      $('summary').textContent = "Free trial ended — all " + TRIAL_LIMIT + " free conversions are used. Enter your licence key above to keep converting.";
+    }
+    updateTrialUI();
 
     refreshChrome();
     </script>
